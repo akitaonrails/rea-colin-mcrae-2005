@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+## [0.6.3] - 2026-12-04
+
 ### Fixed
 
 - **Gamepad right trigger (accelerate) on Steam Deck and XInput controllers**
