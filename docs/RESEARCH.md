@@ -257,21 +257,28 @@ Static analysis of `cmr5.exe` (GOG 1.1), for the pad's record in
   buttons 0–9 on +0x34…+0x58. Byte 0 (vibration) is not touched: a fresh
   slot has vibration off.
 - **Analogue pedals** (`0x46e918`): accelerate is +0x5c, brake +0x60. Type
-  2 with two different axes gets separate full-axis pedals (mode 6).
-  Anything else reads each pedal from half an axis: brake mode 2, and
-  accelerate mode 3 for any axis (2 only for an object of unknown type),
-  each with calibration entry 6. The readers' jump tables (`0x47b928`
-  accelerate, `0x47b944` brake) show mode 2 takes the value above the
-  centre (×255/32767) and mode 3 the value below it (×−255/32767), less a
-  fixed 64/255 deadzone. So a pad's accelerator is the lower half of its
-  axis and the brake the upper half, on one combined axis (the game's
-  default, Y) or on two.
-- **Our choice:** Xidi puts RT on RotX (down from the centre) and LT on
-  RotY (up from the centre), axes StandardGamepad leaves free, and the
-  record binds them (`controls::pad_record`): both pedals at once work,
-  which one combined axis can't do. With 12 buttons and a hat before
-  them, the axes are controls 14 (X), 15 (Y), 16 (Z), 17 (RotX), 18
-  (RotY), 19 (RotZ).
+  2 with two different axes gets separate full-axis pedals (mode 6, mapper
+  slots 9 and 10). Anything else (type 1, Xidi's `StandardGamepad`) routes
+  **both** pedals through **mapper slot 6**: brake mode 2, and accelerate
+  mode 3 for any axis (2 only for an object of unknown type). In `0x46f180`,
+  accelerate binds `+0x5c` to slot 6 (`0x46f240`, `half = 1`) and brake
+  immediately overwrites slot 6 with `+0x60` (`0x46f2ad`, `half = 2`), which
+  also sets slot 6's default `min` (`+0x0c`) to `0` (`0x584ccb`), clamping
+  every negative value to `0` in `0x5842e0` unless `OPTIONS` carries a
+  non-zero calibration table for slot 6 (`0x46e780`). The readers' jump
+  tables (`0x47b928` accelerate, `0x47b944` brake) show mode 2 takes the
+  value above the centre (×255/32767) and mode 3 the value below it
+  (×−255/32767), less a fixed 64/255 deadzone.
+- **Our choice (updated 2026-12-03, issue #5):** Xidi puts both triggers on
+  RotY (`TriggerRT = Axis(RotY, -)` below the centre, `TriggerLT =
+  Axis(RotY, +)` above it), leaving the left stick's Y axis free for menus
+  so a resting thumb cannot open the throttle. `controls::pad_record` binds
+  both `+0x5c` and `+0x60` to control 17 (`RotY`) and seeds mapper slot 6's
+  bidirectional calibration `[0x7fff, 0, 0, -0x7fff, 0x7fff, 0, 100, 0]`
+  (no extra deadzone on top of the game's 64/255), migrating untouched
+  0.6.0-0.6.2 records (`17`/`18`, uncalibrated slot 6) automatically. With
+  12 buttons and a hat before them, the axes are controls 14 (X), 15 (Y),
+  16 (Z), 17 (RotY), 18 (RotZ).
 - **Vibration:** byte 0 bit 1 on, bits 2–4 the strength step
   (`0x4afc77`: `min(1, (s+1)×0.2)`); the seed uses step 3, 80 %.
 - **Pause:** the in-car mapping (`0x46e880`) reads only up to +0x4c, and

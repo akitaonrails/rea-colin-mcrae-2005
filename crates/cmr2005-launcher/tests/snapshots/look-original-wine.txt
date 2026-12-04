@@ -51,7 +51,7 @@ Type = CMR2005Gamepad
 
 [CustomMapper:CMR2005Gamepad]
 Template = StandardGamepad
-TriggerRT = Axis(RotX, -)
+TriggerRT = Axis(RotY, -)
 TriggerLT = Axis(RotY, +)
 ButtonStart = Compound(Button(10), Keyboard(Escape))
 ForceFeedback.LeftMotor = MagnitudeProjection(X, Y)

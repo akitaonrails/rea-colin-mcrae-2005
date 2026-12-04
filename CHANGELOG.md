@@ -3,6 +3,23 @@
 
 ## Unreleased
 
+### Fixed
+
+- **Gamepad right trigger (accelerate) on Steam Deck and XInput controllers**
+  ([#5](https://github.com/akitaonrails/rea-colin-mcrae-2005/issues/5)): for a
+  DirectInput gamepad (`type 1`), `cmr5.exe` routes both analogue accelerate
+  and analogue brake through mapper slot 6 (`0x46e995`, `0x46e9bd`), overwriting
+  slot 6's axis with brake's control and defaulting slot 6's minimum to `0`
+  (`0x584ccb`), which ignored `RotX` and clamped negative trigger travel to
+  zero. `Xidi.ini` now maps both triggers onto `RotY` (`TriggerRT = Axis(RotY,
+  -)`, `TriggerLT = Axis(RotY, +)`), `controls::pad_record` binds both pedals to
+  `RotY` with mapper slot 6's full bidirectional calibration seeded, and
+  untouched `0.6.0`-`0.6.2` pad records upgrade automatically on launch.
+
+### Changed
+
+- Updated bundled Wine/Proton DXVK (`x32/d3d9.dll`) from `v3.1.1` to `v3.2` ([#6](https://github.com/akitaonrails/rea-colin-mcrae-2005/issues/6)).
+
 ## [0.6.2] - 2026-11-21
 
 ### Changed

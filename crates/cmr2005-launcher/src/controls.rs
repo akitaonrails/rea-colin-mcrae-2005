@@ -192,18 +192,28 @@ const TABLES: [(usize, [i32; 8]); 3] = [
 /// 2–4); the layer applies the player's strength.
 const FFB_FULL: u8 = 0x02 | (4 << 2);
 
-/// The Xidi pad's controls in the game's numbering: Xidi's StandardGamepad
+/// The Xidi pad's controls in the game's numbering: Xidi's `CMR2005Gamepad`
 /// (`components::XIDI_CONF`) has 12 buttons, then its hat's two objects,
-/// then the axes X, Y, Z (right stick), RotX (RT), RotY (LT), RotZ.
+/// then the axes X (14), Y (15), Z (16, right stick X), RotY (17, triggers:
+/// RT below the centre, LT above it), RotZ (18, right stick Y).
 const PAD_X: i32 = 14;
 const PAD_Y: i32 = 15;
-const PAD_RT: i32 = 17;
-const PAD_LT: i32 = 18;
+const PAD_PEDALS: i32 = 17;
+/// Legacy 0.6.0-0.6.2 brake control when RT was on RotX (17) and LT on RotY (18).
+const LEGACY_PAD_LT: i32 = 18;
+
+/// Mapper slot 6's calibration (`+0x7c + 6 * 0x20`): for a gamepad (`type 1`),
+/// `0x46f2ad` leaves slot 6 with `min = 0` (`0x584ccb`), clamping the negative
+/// half (RT) to zero unless `OPTIONS` carries a non-zero bidirectional table
+/// (`0x46e780`). Zero deadzone here avoids stacking on top of the pedal
+/// readers' own 64/255 deadzone (`0x47b4cf`, `0x47b5da`).
+const PAD_PEDAL_SLOT: usize = 6;
+const PAD_PEDAL_TABLE: [i32; 8] = [0x7fff, 0, 0, -0x7fff, 0x7fff, 0, 100, 0];
 
 /// The Xidi pad's bindings: the game's own defaults for a pad
 /// (`0x46ebd0`: X steers, Y for its other axis actions, buttons 1–10 in
-/// order) with accelerate on RT's axis and brake on LT's. The game reads
-/// accelerate below the centre and brake above it (`XIDI_CONF`).
+/// order) with accelerate and brake both on RotY (`PAD_PEDALS`), where the
+/// game reads accelerate below the centre and brake above it (`XIDI_CONF`).
 const PAD_BINDINGS: [(usize, i32); 22] = [
     (0x04, PAD_Y),
     (0x08, PAD_Y),
@@ -225,8 +235,8 @@ const PAD_BINDINGS: [(usize, i32); 22] = [
     (0x50, 7),
     (0x54, 8),
     (0x58, 9),
-    (0x5c, PAD_RT), // accelerate
-    (0x60, PAD_LT), // brake
+    (0x5c, PAD_PEDALS), // accelerate (RotY, -)
+    (0x60, PAD_PEDALS), // brake (RotY, +)
 ];
 
 /// Byte 0 for the pad: vibration on (bit 1) at strength 3 of 0–4 (bits
@@ -276,8 +286,8 @@ pub fn seed(record: &mut [u8]) {
 
 /// Player 1's record for the Xidi pad with `ids`: analogue steering and
 /// pedals, not inverted, the [`PAD_BINDINGS`] (every other control
-/// unbound), vibration on, and no calibration (the game's defaults), as
-/// the game itself writes a pad's record into an empty slot.
+/// unbound), vibration on, and mapper slot 6's bidirectional pedal
+/// calibration (`PAD_PEDAL_TABLE`).
 pub fn pad_record(ids: Ids) -> Vec<u8> {
     let mut record = vec![0u8; RECORD];
     for at in (0x04..PID).step_by(4) {
@@ -289,7 +299,32 @@ pub fn pad_record(ids: Ids) -> Vec<u8> {
     record[FLAGS] = PAD_VIBRATION;
     put_u32(&mut record, PID, ids.pid);
     put_u32(&mut record, VID, ids.vid);
+    write_pad_pedal_table(&mut record);
     record
+}
+
+fn write_pad_pedal_table(record: &mut [u8]) {
+    let at = CALIBRATION + PAD_PEDAL_SLOT * 0x20;
+    for (i, value) in PAD_PEDAL_TABLE.into_iter().enumerate() {
+        record[at + 4 * i..at + 4 * i + 4].copy_from_slice(&value.to_le_bytes());
+    }
+}
+
+/// Upgrades a Xidi pad record seeded by launcher 0.6.0-0.6.2 (accelerate on
+/// 17, brake on 18, mapper slot 6 uncalibrated) to the shared RotY pedal axis
+/// and bidirectional slot 6 calibration, keeping any vibration or button edits.
+fn migrate_legacy_pad_record(record: &mut [u8]) -> bool {
+    let slot6 = CALIBRATION + PAD_PEDAL_SLOT * 0x20;
+    if ids(record) != XIDI_PAD
+        || u32_at(record, 0x5c) as i32 != PAD_PEDALS
+        || u32_at(record, 0x60) as i32 != LEGACY_PAD_LT
+        || !record[slot6..slot6 + 0x20].iter().all(|&b| b == 0)
+    {
+        return false;
+    }
+    put_u32(record, 0x60, PAD_PEDALS as u32);
+    write_pad_pedal_table(record);
+    true
 }
 
 /// The record the launcher's displaced from slot 2, and player 1's slot
@@ -520,7 +555,20 @@ pub fn before_run(options: &mut [u8], stash: &mut Stash, want: Want) -> Change {
     };
     if wanted {
         return match want {
-            Want::Pad { plugged } if drive_with_pad(options, plugged) => Change::PadDriven,
+            Want::Pad { plugged } => {
+                let migrated = migrate_legacy_pad_record(&mut options[wheel_slot()]);
+                if migrated {
+                    stash.keep_pad(options[wheel_slot()].to_vec());
+                }
+                let driven = drive_with_pad(options, plugged);
+                if migrated {
+                    Change::PadSeeded(XIDI_PAD, driven)
+                } else if driven {
+                    Change::PadDriven
+                } else {
+                    Change::Untouched
+                }
+            }
             _ => Change::Untouched,
         };
     }
@@ -577,6 +625,9 @@ fn show_pad(options: &mut [u8], stash: &mut Stash, plugged: bool) -> Change {
     let restored = match stash.pad(XIDI_PAD) {
         Some(record) => {
             options[wheel_slot()].copy_from_slice(record);
+            if migrate_legacy_pad_record(&mut options[wheel_slot()]) {
+                stash.keep_pad(options[wheel_slot()].to_vec());
+            }
             true
         }
         None => {
@@ -908,8 +959,9 @@ mod tests {
     }
 
     /// The pad's record as the launcher seeds it: the game's own pad
-    /// defaults with accelerate on RT's axis and brake on LT's, analogue,
-    /// vibration on at 80 %, its ids, no calibration.
+    /// defaults with accelerate and brake on RotY (`PAD_PEDALS`), analogue,
+    /// vibration on at 80 %, its ids, and mapper slot 6's bidirectional
+    /// calibration so RT (negative half) is not clamped to 0.
     #[test]
     fn the_pad_record_binds_the_stick_and_the_triggers_with_vibration_on() {
         let record = pad_record(PAD);
@@ -919,8 +971,8 @@ mod tests {
         assert_eq!((word(0x24), word(0x28)), (14, 14), "steering on X");
         assert_eq!(
             (word(0x5c), word(0x60)),
-            (17, 18),
-            "RT accelerates, LT brakes"
+            (17, 17),
+            "RT and LT share RotY (17)"
         );
         assert_eq!((word(0x34), word(0x58)), (0, 9), "buttons 1-10 in order");
         assert_eq!((word(0x04), word(0x30)), (15, 15), "Y as the game binds it");
@@ -929,9 +981,44 @@ mod tests {
         }
         assert_eq!(record[0], 0x0e, "vibration on, strength 3 of 4");
         assert_eq!(record[1], 0, "analogue steering and pedals, not inverted");
+        let slot6 = CALIBRATION + 6 * 0x20;
+        assert_eq!(word(slot6), 0x7fff, "centred at 32767");
+        assert_eq!(word(slot6 + 12), -0x7fff, "RT negative half unclamped");
+        assert_eq!(word(slot6 + 16), 0x7fff, "LT positive half");
         assert!(
-            record[CALIBRATION..].iter().all(|&b| b == 0),
-            "no calibration"
+            record[CALIBRATION..slot6].iter().all(|&b| b == 0)
+                && record[slot6 + 0x20..].iter().all(|&b| b == 0),
+            "only mapper slot 6 calibrated"
+        );
+    }
+
+    /// An OPTIONS and stash written by launcher 0.6.0-0.6.2 (RT=17, LT=18,
+    /// slot 6 all zeros) is upgraded in place on the first 0.6.3 launch while
+    /// keeping the player's vibration setting.
+    #[test]
+    fn upgrades_legacy_0_6_pad_seed_to_shared_roty_and_slot_6_calibration() {
+        let mut bytes = options();
+        let mut stash = Stash::default();
+        before_run(&mut bytes, &mut stash, Want::Pad { plugged: true });
+        // Simulate 0.6.1's seed in both OPTIONS and the stash, with vibration tweaked.
+        let at = record_at(WHEEL_SLOT);
+        bytes[at] = 0x06;
+        put_u32(&mut bytes, at + 0x5c, 17);
+        put_u32(&mut bytes, at + 0x60, 18);
+        let slot6 = at + CALIBRATION + 6 * 0x20;
+        bytes[slot6..slot6 + 0x20].fill(0);
+        after_run(&bytes, &mut stash);
+
+        assert_eq!(
+            before_run(&mut bytes, &mut stash, Want::Pad { plugged: true }),
+            Change::PadSeeded(XIDI_PAD, false)
+        );
+        assert_eq!(bytes[at], 0x06, "player vibration strength kept");
+        assert_eq!((word(&bytes, 0x5c), word(&bytes, 0x60)), (17, 17));
+        assert_eq!(word(&bytes, CALIBRATION + 6 * 0x20 + 12), -0x7fff);
+        assert_eq!(
+            before_run(&mut bytes, &mut stash, Want::Pad { plugged: true }),
+            Change::Untouched
         );
     }
 

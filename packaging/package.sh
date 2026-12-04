@@ -63,9 +63,9 @@ else
   trap 'rm -rf "$work"' EXIT
 
   tarball=$(pin_fetch dxvk "$work")
-  tar -xzf "$tarball" -C "$work" dxvk-3.1.1/x32/d3d9.dll
-  pin_verify "$work/dxvk-3.1.1/x32/d3d9.dll" "$(pin_sha dxvk-d3d9)"
-  cp "$work/dxvk-3.1.1/x32/d3d9.dll" "$pkg/components/d3d9.dll"
+  tar -xzf "$tarball" -C "$work" dxvk-3.2/x32/d3d9.dll
+  pin_verify "$work/dxvk-3.2/x32/d3d9.dll" "$(pin_sha dxvk-d3d9)"
+  cp "$work/dxvk-3.2/x32/d3d9.dll" "$pkg/components/d3d9.dll"
 
   # innoextract 1.9, which unpacks GOG's installer (never runs it):
   # components/innoextract.exe and licenses/innoextract/*.txt, in the zip

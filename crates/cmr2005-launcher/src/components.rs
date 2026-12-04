@@ -77,12 +77,16 @@ pub const XIDI_INI: &str = "Xidi.ini";
 /// The layout stays Xidi's StandardGamepad (left stick X/Y, right stick
 /// Z/RotZ, the hat, buttons 1–12), so the game's own defaults for a pad
 /// apply. Only these change:
-/// - The triggers get axes of their own, RT on RotX and LT on RotY, each
-///   centred at rest. For a pad (not a driving device) the game reads
-///   accelerate from the half of its axis below the centre and brake from
-///   the half above it (`cmr5.exe` 0x46e9bd and 0x46e995, modes 3 and 2
-///   at 0x47b928/0x47b944), so RT moves RotX down and LT moves RotY up;
-///   both pedals can be pressed at once. `controls` binds them.
+/// - Both triggers share the spare RotY axis (`TriggerRT = Axis(RotY, -)`
+///   below the centre, `TriggerLT = Axis(RotY, +)` above it). For a
+///   gamepad (`type 1`, `0x46dfe0`), `cmr5.exe` routes both analogue
+///   accelerate (`+0x5c`, mode 3 at `0x47b928`) and analogue brake (`+0x60`,
+///   mode 2 at `0x47b944`) through the single mapper slot 6 (`0x46e995` and
+///   `0x46e9bd`), so `0x46f2ad` overwrites slot 6's control with brake's
+///   axis: separate axes for RT and LT drop RT completely (#5). Keeping the
+///   triggers on RotY leaves the left stick's Y axis free for menus without
+///   letting a resting thumb open the throttle. `controls` binds both pedals
+///   to RotY and seeds mapper slot 6's full-range calibration.
 /// - Start also presses Escape, the game's pause; its button stays, so
 ///   the button numbering the game stored doesn't move.
 /// - The game's force feedback reaches both motors: each takes the
@@ -94,7 +98,7 @@ Type = CMR2005Gamepad
 
 [CustomMapper:CMR2005Gamepad]
 Template = StandardGamepad
-TriggerRT = Axis(RotX, -)
+TriggerRT = Axis(RotY, -)
 TriggerLT = Axis(RotY, +)
 ButtonStart = Compound(Button(10), Keyboard(Escape))
 ForceFeedback.LeftMotor = MagnitudeProjection(X, Y)
@@ -151,7 +155,7 @@ pub const LEDGER: &str = ".cmr2005-components";
 /// What each bundled file is, for `launcher.log`.
 pub fn version(name: &str) -> &'static str {
     match name {
-        DXVK_DLL => "DXVK 3.1.1",
+        DXVK_DLL => "DXVK 3.2",
         CLOSE_HOOK_DLL => "rea-launcher-close-hook",
         WHEEL_DLL => "rea-launcher-dinput",
         INNOEXTRACT => "innoextract 1.9",
@@ -319,7 +323,7 @@ mod tests {
     fn xidi_keeps_the_pad_layout_with_separate_trigger_axes_and_rumble() {
         for line in [
             "Template = StandardGamepad",
-            "TriggerRT = Axis(RotX, -)",
+            "TriggerRT = Axis(RotY, -)",
             "TriggerLT = Axis(RotY, +)",
             "ButtonStart = Compound(Button(10), Keyboard(Escape))",
             "ForceFeedback.LeftMotor = MagnitudeProjection(X, Y)",
