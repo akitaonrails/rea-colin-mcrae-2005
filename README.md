@@ -238,6 +238,14 @@ again.
 - **Fanatec pedals on USB** (ClubSport, CSL): they show up as their own
   device; the tab finds them, or pick them under **Pedals**. Pedals
   plugged into the base work as they are.
+- **Pedals without a calibration:** when the Wheel tab has none for your
+  wheel, the shared calibration the rea arcade hubs and RAD Mobile's wheel
+  wizard write (`wheel.ini` in the shared `rea` data folder; on Linux
+  `~/.local/share/rea/wheel.ini`) is used. Without either, the pedals are
+  found from where they rest once they have held still for 2 seconds:
+  keep your feet off them as the game starts (they read released until
+  then). A wheel that reports nothing until it moves (a Fanatec CSL DD
+  standing still) is handled.
 - **Wheels in Xbox mode** (G920/G923 Xbox, T248X…): switch the wheel to
   its PC mode, or turn its "gamepad" mode off in the vendor software; in
   Xbox mode it looks like a pad and is not used as a wheel.
