@@ -155,7 +155,7 @@ pub const LEDGER: &str = ".cmr2005-components";
 /// What each bundled file is, for `launcher.log`.
 pub fn version(name: &str) -> &'static str {
     match name {
-        DXVK_DLL => "DXVK 3.2",
+        DXVK_DLL => "DXVK 3.2.1",
         CLOSE_HOOK_DLL => "rea-launcher-close-hook",
         WHEEL_DLL => "rea-launcher-dinput",
         INNOEXTRACT => "innoextract 1.9",
