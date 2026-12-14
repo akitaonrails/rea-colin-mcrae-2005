@@ -6,12 +6,12 @@
 # owner/repo's releases upload (https://github.com/owner/repo/releases/download/…).
 # Every pin of a GitHub release belongs here (launcher-check unwatched-pins).
 #
-# The watch takes the first asset whose name starts with the prefix.
+# The watch takes the first asset matching the prefix or * pattern.
 # DXVK uploads dxvk-X.tar.gz before dxvk-native-…; innoextract uploads
-# its Linux tarball first, so its prefix is the whole Windows zip name: a
-# new release then shows up as "no asset starting with …", which opens
-# the issue all the same.
+# its Linux tarball first, so its pattern names the Windows zip with *
+# for the version (a version baked in would report "no asset matching"
+# the week a new release ships).
 
 dxvk doitsujin/dxvk dxvk-
-innoextract dscharrer/innoextract innoextract-1.9-windows.zip
+innoextract dscharrer/innoextract innoextract-*-windows.zip
 xidi samuelgr/Xidi Xidi-v
