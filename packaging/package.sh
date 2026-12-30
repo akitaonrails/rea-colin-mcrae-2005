@@ -72,16 +72,16 @@ else
   # and (below, --payload components) the AppImage.
   innoextract_bundle "$pkg" "$work"
 
-  # Xidi 5.0.0 (the gamepad option): the Win32 wrapper and main binary,
+  # Xidi 5.0.1 (the gamepad option): the Win32 wrapper and main binary,
   # each checked against its pin, and its licence texts.
   xidi=$(pin_fetch xidi "$work")
   mkdir -p "$work/xidi"
-  unzip -q "$xidi" 'Xidi-v5.0.0/Win32/dinput8.dll' 'Xidi-v5.0.0/Win32/Xidi.32.dll' \
-    'Xidi-v5.0.0/LICENSE' 'Xidi-v5.0.0/README.md' 'Xidi-v5.0.0/ThirdParty/*' -d "$work/xidi"
-  pin_verify "$work/xidi/Xidi-v5.0.0/Win32/dinput8.dll" "$(pin_sha xidi-dinput8)"
-  pin_verify "$work/xidi/Xidi-v5.0.0/Win32/Xidi.32.dll" "$(pin_sha xidi-main)"
-  for f in $XIDI_FILES; do cp "$work/xidi/Xidi-v5.0.0/Win32/$f" "$pkg/components/$f"; done
-  for f in $XIDI_LICENSES; do cp "$work/xidi/Xidi-v5.0.0/$f" "$pkg/licenses/Xidi/$f"; done
+  unzip -q "$xidi" 'Xidi-v5.0.1/Win32/dinput8.dll' 'Xidi-v5.0.1/Win32/Xidi.32.dll' \
+    'Xidi-v5.0.1/LICENSE' 'Xidi-v5.0.1/README.md' 'Xidi-v5.0.1/ThirdParty/*' -d "$work/xidi"
+  pin_verify "$work/xidi/Xidi-v5.0.1/Win32/dinput8.dll" "$(pin_sha xidi-dinput8)"
+  pin_verify "$work/xidi/Xidi-v5.0.1/Win32/Xidi.32.dll" "$(pin_sha xidi-main)"
+  for f in $XIDI_FILES; do cp "$work/xidi/Xidi-v5.0.1/Win32/$f" "$pkg/components/$f"; done
+  for f in $XIDI_LICENSES; do cp "$work/xidi/Xidi-v5.0.1/$f" "$pkg/licenses/Xidi/$f"; done
 
   # The VC++ 2015-2022 runtime (x86) Xidi.32.dll imports, out of
   # Microsoft's installer: the cab that holds vcruntime140.dll_x86.

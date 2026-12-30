@@ -55,7 +55,7 @@ for f in components/dinput8.dll components/Xidi.32.dll components/msvcp140.dll \
 done
 if grep -q '^xidi-main - ' "$ROOT/packaging/third-party.txt" \
   && grep -q '^vc-vcruntime140 - ' "$ROOT/packaging/third-party.txt" \
-  && grep -q 'pin_verify "$work/xidi/Xidi-v5.0.0/Win32/Xidi.32.dll"' "$ROOT/packaging/package.sh"; then
+  && grep -q 'pin_verify "$work/xidi/Xidi-v5.0.1/Win32/Xidi.32.dll"' "$ROOT/packaging/package.sh"; then
   ok "Xidi and the VC++ runtime DLLs are checked against their pins"
 else
   fail "package.sh must check Xidi's and the VC++ runtime DLLs against third-party.txt"

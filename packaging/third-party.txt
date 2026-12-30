@@ -17,12 +17,12 @@ dxvk-d3d9 - a55b3977be2d0772acdecab9c8dd77737ca796482cc9153ebd98e4a915bcfa99
 innoextract https://github.com/dscharrer/innoextract/releases/download/1.9/innoextract-1.9-windows.zip 6989342c9b026a00a72a38f23b62a8e6a22cc5de69805cf47d68ac2fec993065 https://constexpr.org/innoextract/files/innoextract-1.9-windows.zip mirror
 innoextract-exe - 946bd06d8b3722a791fea4d84f496139eef6faef61640924cb72f5f1998a68e1
 
-# Xidi 5.0.0 (BSD-3-Clause): Win32/dinput8.dll and the Win32/Xidi.32.dll it
+# Xidi 5.0.1 (BSD-3-Clause): Win32/dinput8.dll and the Win32/Xidi.32.dll it
 # loads, with the gamepad on; LICENSE, README.md and ThirdParty/* ship in
 # licenses/Xidi/.
-xidi https://github.com/samuelgr/Xidi/releases/download/v5.0.0/Xidi-v5.0.0.zip 41b6d23692d7e8043deef032ae5e619ee96aaef1586f58e4a541d4c15429b8cd mirror
-xidi-dinput8 - 7f2a1c7616515153d899b726c8ecf72d5fa81c27a9d14b5c394cdd2e09f325c5
-xidi-main - 771c991cfbf7d02dc58eb1a83ca39a68b1a029446cfef1f8875150de6aca38a8
+xidi https://github.com/samuelgr/Xidi/releases/download/v5.0.1/Xidi-v5.0.1.zip c7122eab8ca35d32d571e5b9954a321c1f7dd80e4222bc2e22589d37a40c934b mirror
+xidi-dinput8 - 96d1a20c4e4bee14e00b099d9d25111cce8fcef3c5a73d1c0b0fb870338e1067
+xidi-main - a1a82addc4132e445b26f96c954cc16866adfa39fbb6df214c2db02cc8949bf6
 
 # Microsoft Visual C++ 2015-2022 Redistributable (x86), the build the CMR04
 # launcher ships: msvcp140.dll, msvcp140_atomic_wait.dll, concrt140.dll and

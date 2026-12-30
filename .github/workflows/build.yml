@@ -23,6 +23,7 @@ jobs:
   ci:
     uses: akitaonrails/rea-launcher-sdk/.github/workflows/launcher-ci.yml@v0.17.1
     with:
+      rust-toolchain: "1.100.1"
       rust-target: i686-pc-windows-gnu
       wine-tests: true
       # cabextract: the VC++ runtime Xidi needs, out of Microsoft's installer.
